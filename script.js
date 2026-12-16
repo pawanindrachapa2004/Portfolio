@@ -1,28 +1,46 @@
 // =================================
 // PAWAN INDRACHAPA PORTFOLIO
-// MAIN INTERACTIONS
+// ACCESSIBLE, DEFENSIVE INTERACTIONS
 // =================================
+
+"use strict";
 
 const body = document.body;
 
 // THEME SWITCHER
-
 const themeToggle = document.getElementById("themeToggle");
-const themeIcon = themeToggle.querySelector("iconify-icon");
+const themeIcon = themeToggle ? themeToggle.querySelector("iconify-icon") : null;
+const themeStorageKey = "pawan-portfolio-theme";
 
-let savedTheme = null;
-try { savedTheme = localStorage.getItem("pawan-portfolio-theme"); } catch (error) { /* Storage unavailable. */ }
+function readSavedTheme() {
+    try {
+        return localStorage.getItem(themeStorageKey);
+    } catch (error) {
+        return null;
+    }
+}
 
-if (savedTheme) {
+function saveTheme(theme) {
+    try {
+        localStorage.setItem(themeStorageKey, theme);
+    } catch (error) {
+        // The theme still works for the current page if storage is unavailable.
+    }
+}
+
+const savedTheme = readSavedTheme();
+const prefersLight = window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: light)").matches;
+
+if (savedTheme === "light" || savedTheme === "dark") {
     body.classList.toggle("light", savedTheme === "light");
 } else {
-    body.classList.toggle(
-        "light",
-        window.matchMedia("(prefers-color-scheme: light)").matches
-    );
+    body.classList.toggle("light", Boolean(prefersLight));
 }
 
 function updateThemeIcon() {
+    if (!themeIcon) return;
+
     themeIcon.setAttribute(
         "icon",
         body.classList.contains("light")
@@ -33,260 +51,198 @@ function updateThemeIcon() {
 
 updateThemeIcon();
 
-themeToggle.addEventListener("click", () => {
-
-    body.classList.toggle("light");
-
-    localStorage.setItem(
-        "km-theme",
-        body.classList.contains("light") ? "light" : "dark"
-    );
-
-    updateThemeIcon();
-
-});
-
-
-// MOBILE NAVIGATION
-
-const menuToggle = document.getElementById("menuToggle");
-const navLinks = document.getElementById("navLinks");
-
-const menuIcon = menuToggle.querySelector("iconify-icon");
-
-function closeMenu() {
-    navLinks.classList.remove("open");
-
-    menuToggle.setAttribute("aria-expanded", "false");
-
-    menuIcon.setAttribute(
-        "icon",
-        "solar:hamburger-menu-bold"
-    );
+if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+        body.classList.toggle("light");
+        saveTheme(body.classList.contains("light") ? "light" : "dark");
+        updateThemeIcon();
+    });
 }
 
-menuToggle.addEventListener("click", () => {
+// MOBILE NAVIGATION
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+const menuIcon = menuToggle ? menuToggle.querySelector("iconify-icon") : null;
 
-    const isOpen = navLinks.classList.toggle("open");
+function closeMenu() {
+    if (!navLinks || !menuToggle) return;
 
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    navLinks.classList.remove("open");
+    menuToggle.setAttribute("aria-expanded", "false");
 
-    menuIcon.setAttribute(
-        "icon",
-        isOpen
-            ? "solar:close-circle-bold"
-            : "solar:hamburger-menu-bold"
-    );
+    if (menuIcon) {
+        menuIcon.setAttribute("icon", "solar:hamburger-menu-bold");
+    }
+}
 
-});
+if (menuToggle && navLinks) {
+    menuToggle.setAttribute("aria-expanded", "false");
 
-navLinks.querySelectorAll("a").forEach(link => {
+    menuToggle.addEventListener("click", function () {
+        const isOpen = navLinks.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
 
-    link.addEventListener("click", closeMenu);
+        if (menuIcon) {
+            menuIcon.setAttribute(
+                "icon",
+                isOpen ? "solar:close-circle-bold" : "solar:hamburger-menu-bold"
+            );
+        }
+    });
 
-});
+    navLinks.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", closeMenu);
+    });
 
+    document.addEventListener("click", function (event) {
+        if (!navLinks.contains(event.target) && !menuToggle.contains(event.target)) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeMenu();
+    });
+}
 
 // CURRENT YEAR
+const yearElement = document.getElementById("year");
+if (yearElement) {
+    yearElement.textContent = String(new Date().getFullYear());
+}
 
-document.getElementById("year").textContent =
-    new Date().getFullYear();
-
-
-// SCROLL REVEAL ANIMATION
-
+// SCROLL REVEAL
 const revealElements = document.querySelectorAll(".reveal");
 
 if ("IntersectionObserver" in window) {
-
     const revealObserver = new IntersectionObserver(
-        (entries, observer) => {
-
-            entries.forEach(entry => {
-
+        function (entries, observer) {
+            entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-
                     entry.target.classList.add("visible");
-
                     observer.unobserve(entry.target);
-
                 }
-
             });
-
         },
-        {
-            threshold: 0.12
-        }
+        { threshold: 0.12 }
     );
 
-    revealElements.forEach(element => {
+    revealElements.forEach(function (element) {
         revealObserver.observe(element);
     });
-
 } else {
-
-    revealElements.forEach(element => {
+    revealElements.forEach(function (element) {
         element.classList.add("visible");
     });
-
 }
 
-
 // ACTIVE NAVIGATION
-
 const sections = document.querySelectorAll("main section[id]");
 const navigationLinks = document.querySelectorAll(".nav-links a");
 
-const sectionObserver = new IntersectionObserver(
-    entries => {
+if ("IntersectionObserver" in window && sections.length && navigationLinks.length) {
+    const sectionObserver = new IntersectionObserver(
+        function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    navigationLinks.forEach(function (link) {
+                        link.classList.toggle(
+                            "active",
+                            link.getAttribute("href") === "#" + entry.target.id
+                        );
+                    });
+                }
+            });
+        },
+        { rootMargin: "-35% 0px -55% 0px" }
+    );
 
-        entries.forEach(entry => {
+    sections.forEach(function (section) {
+        sectionObserver.observe(section);
+    });
+}
 
-            if (entry.isIntersecting) {
-
-                navigationLinks.forEach(link => {
-
-                    link.classList.toggle(
-                        "active",
-                        link.getAttribute("href") ===
-                        "#" + entry.target.id
-                    );
-
-                });
-
-            }
-
-        });
-
-    },
-    {
-        rootMargin: "-35% 0px -55% 0px"
-    }
-);
-
-sections.forEach(section => {
-    sectionObserver.observe(section);
-});
-
-
-// 3D PROFILE CARD MOUSE MOVEMENT
-
+// 3D PROFILE CARD EFFECT
 const profileCard = document.getElementById("profile3D");
-
-const supports3D =
+const supports3D = window.matchMedia &&
     window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 if (profileCard && supports3D) {
-
-    profileCard.addEventListener("mousemove", event => {
-
+    profileCard.addEventListener("mousemove", function (event) {
         const rect = profileCard.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
 
         const x = (event.clientX - rect.left) / rect.width - 0.5;
-
         const y = (event.clientY - rect.top) / rect.height - 0.5;
 
-        const rotateY = -x * 24;
-
-        const rotateX = y * 20;
-
         profileCard.style.animation = "none";
-
-        profileCard.style.transform = `
-            rotateY(${rotateY}deg)
-            rotateX(${rotateX}deg)
-            translateZ(25px)
-        `;
-
-    });
-
-    profileCard.addEventListener("mouseleave", () => {
-
         profileCard.style.transform =
-            "rotateY(-13deg) rotateX(7deg)";
-
-        profileCard.style.animation =
-            "cardFloat 6s ease-in-out infinite";
-
+            "rotateY(" + (-x * 24) + "deg) rotateX(" + (y * 20) +
+            "deg) translateZ(25px)";
     });
 
+    profileCard.addEventListener("mouseleave", function () {
+        profileCard.style.transform = "rotateY(-13deg) rotateX(7deg)";
+        profileCard.style.animation = "cardFloat 6s ease-in-out infinite";
+    });
 }
-
 
 // PROJECT CARD 3D EFFECT
-
-const projectCards = document.querySelectorAll(".project-card");
-
 if (supports3D) {
-
-    projectCards.forEach(card => {
-
-        card.addEventListener("mousemove", event => {
-
+    document.querySelectorAll(".project-card").forEach(function (card) {
+        card.addEventListener("mousemove", function (event) {
             const rect = card.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
 
             const x = (event.clientX - rect.left) / rect.width - 0.5;
-
             const y = (event.clientY - rect.top) / rect.height - 0.5;
 
-            card.style.transform = `
-                perspective(900px)
-                rotateY(${x * 8}deg)
-                rotateX(${-y * 8}deg)
-                translateY(-8px)
-            `;
-
+            card.style.transform =
+                "perspective(900px) rotateY(" + (x * 8) +
+                "deg) rotateX(" + (-y * 8) + "deg) translateY(-8px)";
         });
 
-        card.addEventListener("mouseleave", () => {
-
+        card.addEventListener("mouseleave", function () {
             card.style.transform = "";
-
         });
-
     });
-
 }
 
-
-// CLOSE MOBILE MENU ON OUTSIDE CLICK
-
-document.addEventListener("click", event => {
-
-    if (
-        !navLinks.contains(event.target) &&
-        !menuToggle.contains(event.target)
-    ) {
-        closeMenu();
-    }
-
-});
-
-
-// ESCAPE KEY
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-        closeMenu();
-    }
-
-});
-
-// CONTACT FORM — uses the visitor's default email application.
+// CONTACT FORM
+// This static portfolio opens the visitor's email app; it does not send mail
+// through a server. A backend service is required for in-page email delivery.
 const contactForm = document.getElementById("contactForm");
+const formStatus = document.getElementById("formStatus");
+
 if (contactForm) {
-    contactForm.addEventListener("submit", event => {
+    contactForm.addEventListener("submit", function (event) {
         event.preventDefault();
+
         if (!contactForm.reportValidity()) return;
-        const data = new FormData(contactForm);
-        const name = String(data.get("name") || "").trim();
-        const email = String(data.get("email") || "").trim();
-        const subject = String(data.get("subject") || "").trim() || "Portfolio enquiry";
-        const message = String(data.get("message") || "").trim();
-        const body = encodeURIComponent("Name: " + name + "\\nEmail: " + email + "\\n\\n" + message);
-        window.location.href = "mailto:pawanindrachapa01@gmail.com?subject=" +
-            encodeURIComponent(subject) + "&body=" + body;
+
+        const formData = new FormData(contactForm);
+        const name = String(formData.get("name") || "").trim();
+        const email = String(formData.get("email") || "").trim();
+        const subject = String(formData.get("subject") || "").trim() ||
+            "Portfolio enquiry";
+        const message = String(formData.get("message") || "").trim();
+
+        const emailBody = [
+            "Name: " + name,
+            "Email: " + email,
+            "",
+            message
+        ].join("\n");
+
+        if (formStatus) {
+            formStatus.textContent =
+                "Opening your email app. Please press Send there to deliver your message.";
+        }
+
+        window.location.href =
+            "mailto:pawanindrachapa01@gmail.com?subject=" +
+            encodeURIComponent(subject) +
+            "&body=" +
+            encodeURIComponent(emailBody);
     });
 }
