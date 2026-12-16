@@ -1,5 +1,5 @@
 // =================================
-// KAVEESHA MESITH PORTFOLIO
+// PAWAN INDRACHAPA PORTFOLIO
 // MAIN INTERACTIONS
 // =================================
 
@@ -10,7 +10,8 @@ const body = document.body;
 const themeToggle = document.getElementById("themeToggle");
 const themeIcon = themeToggle.querySelector("iconify-icon");
 
-const savedTheme = localStorage.getItem("km-theme");
+let savedTheme = null;
+try { savedTheme = localStorage.getItem("pawan-portfolio-theme"); } catch (error) { /* Storage unavailable. */ }
 
 if (savedTheme) {
     body.classList.toggle("light", savedTheme === "light");
@@ -272,3 +273,20 @@ document.addEventListener("keydown", event => {
     }
 
 });
+
+// CONTACT FORM — uses the visitor's default email application.
+const contactForm = document.getElementById("contactForm");
+if (contactForm) {
+    contactForm.addEventListener("submit", event => {
+        event.preventDefault();
+        if (!contactForm.reportValidity()) return;
+        const data = new FormData(contactForm);
+        const name = String(data.get("name") || "").trim();
+        const email = String(data.get("email") || "").trim();
+        const subject = String(data.get("subject") || "").trim() || "Portfolio enquiry";
+        const message = String(data.get("message") || "").trim();
+        const body = encodeURIComponent("Name: " + name + "\\nEmail: " + email + "\\n\\n" + message);
+        window.location.href = "mailto:pawanindrachapa01@gmail.com?subject=" +
+            encodeURIComponent(subject) + "&body=" + body;
+    });
+}
